@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Capy Dino</title>
+
+<style>
+body{
+margin:0;
+overflow:hidden;
+background:white;
+font-family:monospace;
+}
+
+#game{
+width:100vw;
+height:220px;
+position:relative;
+border-bottom:3px solid black;
+}
+
+#capy{
+position:absolute;
+bottom:0;
+left:60px;
+width:80px;
+height:50px;
+transition:.1s;
+}
+
+.duck{
+transform:scaleY(0.6);
+}
+
+.rage{
+transform:scale(2);
+filter:contrast(2);
+}
+
+.pixel{
+position:absolute;
+width:5px;
+height:5px;
+background:black;
+}
+
+.obstacle{
+position:absolute;
+bottom:0;
+width:20px;
+height:40px;
+background:black;
+}
+
+.bird{
+position:absolute;
+bottom:80px;
+width:30px;
+height:15px;
+background:black;
+}
+
+#score{
+position:absolute;
+right:20px;
+top:10px;
+font-size:18px;
+}
+
+</style>
+</head>
+<body>
+
+<div id="game">
+<div id="capy"></div>
+<div id="score">0</div>
+</div>
+
+<script>
+
+const capy = document.getElementById("capy")
+const game = document.getElementById("game")
+const scoreEl = document.getElementById("score")
+
+// วาดคาปิบาร่า pixel
+const shape = [
+"0001111000",
+"0011111100",
+"0111111110",
+"1111111111",
+"1111110110",
+"1111110000",
+"0111110000"
+]
+
+shape.forEach((row,y)=>{
+row.split("").forEach((p,x)=>{
+if(p==="1"){
+let d=document.createElement("div")
+d.className="pixel"
+d.style.left=x*5+"px"
+d.style.top=y*5+"px"
+capy.appendChild(d)
+}
+})
+})
+
+let y = 0
+let vy = 0
+let gravity = -0.6
+let speed = 6
+let obstacles = []
+let score = 0
+let rage = false
+let rageTimer = 0
+
+document.addEventListener("keydown", e=>{
+if(e.key==="ArrowUp" && y===0) vy=11
+if(e.key==="ArrowDown") capy.classList.add("duck")
+
+if(e.key.toLowerCase()==="x" && !rage){
+rage=true
+rageTimer=300
+capy.classList.add("rage")
+}
+})
+
+document.addEventListener("keyup", e=>{
+if(e.key==="ArrowDown") capy.classList.remove("duck")
+})
+
+function spawnObstacle(){
+let o=document.createElement("div")
+o.className=Math.random()<0.8?"obstacle":"bird"
+o.style.left=window.innerWidth+"px"
+game.appendChild(o)
+obstacles.push(o)
+}
+
+setInterval(spawnObstacle,1400)
+
+function update(){
+
+vy += gravity
+y += vy
+if(y<0){ y=0; vy=0 }
+capy.style.bottom = y+"px"
+
+if(rage){
+rageTimer--
+if(rageTimer<=0){
+rage=false
+capy.classList.remove("rage")
+}
+}
+
+obstacles.forEach((o,i)=>{
+let x = o.offsetLeft - speed
+o.style.left = x+"px"
+
+let c = capy.getBoundingClientRect()
+let r = o.getBoundingClientRect()
+
+if(c.right>r.left && c.left<r.right && c.bottom>r.top && c.top<r.bottom){
+if(!rage) gameOver()
+else{
+o.remove()
+obstacles.splice(i,1)
+}
+}
+
+if(x<-50){
+o.remove()
+obstacles.splice(i,1)
+}
+})
+
+score += rage ? 2 : 0.15
+scoreEl.innerText = Math.floor(score)
+
+speed += 0.001
+
+requestAnimationFrame(update)
+}
+
+function gameOver(){
+alert("Game Over")
+location.reload()
+}
+
+update()
+
+</script>
+</body>
+</html>
